@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/ysp-bg-1.webp?v=4">
 <link rel="preload" as="image" href="assets/keyart.webp?v=1">
-<link rel="stylesheet" href="css/ysp.css?v=39">
+<link rel="stylesheet" href="css/ysp.css?v=40">
 </head>
 <body>
 
@@ -24,17 +24,20 @@
   <div class="ld-panel ld-a"></div><div class="ld-panel ld-b"></div>
   <div class="ld-stage">
     <img class="ld-art" src="assets/keyart.webp?v=1" alt="">
+    <canvas class="ld-warp"></canvas>
     <div class="ld-field"></div>
+    <div class="ld-frame"><i></i><i></i><i></i><i></i></div>
     <div class="ld-center">
-      <div class="loader-mark"><span class="logo-mark"></span></div>
+      <div class="ld-logo">
+        <span class="logo-mark ld-m ld-m-r"></span><span class="logo-mark ld-m ld-m-c"></span><span class="logo-mark ld-m ld-m-w"></span>
+        <i class="ld-slash"></i>
+      </div>
       <div class="loader-word"><span class="logo-word"></span></div>
-    </div>
-    <div class="ld-hud">
-      <span class="ld-tag">Orlando, FL · Oct 9–10, 2027</span>
-      <span class="ld-num"><b data-ld-num>000</b>%</span>
+      <p class="ld-tag" data-decode="We provide unforgettable experiences">&nbsp;</p>
     </div>
     <div class="ld-bar"><i></i></div>
   </div>
+  <div class="ld-flash"></div>
 </div>
 
 <a class="skip" href="#main">Skip to content</a>
@@ -146,6 +149,6 @@
 </dialog>
 
 
-<script src="js/ysp.js?v=30"></script>
+<script src="js/ysp.js?v=31"></script>
 </body>
 </html>

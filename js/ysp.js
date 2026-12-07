@@ -9,18 +9,52 @@
   /* ---------- loader: plays once per visit ---------- */
   var seen = false;
   try { seen = sessionStorage.getItem('ysp-loaded') === '1'; sessionStorage.setItem('ysp-loaded', '1'); } catch (e) {}
-  // plays on every load (Ronan wants to see it); shorter on repeat visits in the same tab session
+  // cinematic intro on every load (Ronan wants to see it); faster on repeat visits in the same tab session
   if (reduce) { doc.classList.add('no-loader'); requestAnimationFrame(function () { doc.classList.add('loaded'); }); }
   else (function () {
-    var dur = seen ? 1100 : 2000, t0 = performance.now(), num = $('[data-ld-num]'), bar = $('.ld-bar i');
-    var ease = function (x) { return 1 - Math.pow(1 - x, 3); };
+    var k = seen ? .55 : 1, total = 2500 * k, t0 = performance.now();
+    if (seen) doc.classList.add('ld-quick');
+    var bar = $('.ld-bar i'), tag = $('.ld-tag'), cv = $('.ld-warp'), ctx = cv && cv.getContext && cv.getContext('2d');
+    // warp streaks: gold + white light rushing at the camera, accelerating toward the end
+    var W, H, stars = [], done = false;
+    function size() { var d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+    function star() { return { a: Math.random() * Math.PI * 2, r: Math.random() * 40 + 4, v: Math.random() * .6 + .4, gold: Math.random() < .45 }; }
+    if (ctx) { size(); for (var i = 0; i < 220; i++) stars.push(star()); }
     (function frame(now) {
-      var k = Math.min(1, (now - t0) / dur), v = Math.round(ease(k) * 100);
-      if (num) num.textContent = ('00' + v).slice(-3);
-      if (bar) bar.style.setProperty('--p', ease(k));
-      if (k < 1) requestAnimationFrame(frame);
-      else setTimeout(function () { doc.classList.add('loaded'); setTimeout(function () { doc.classList.add('gone'); }, 1100); }, 180);
+      var el = now - t0, p = Math.min(1, el / total);
+      if (bar) bar.style.setProperty('--p', 1 - Math.pow(1 - p, 2));
+      if (ctx) {
+        ctx.clearRect(0, 0, W, H);
+        var cx = W / 2, cy = H * .46, speed = 2 + Math.pow(p, 2.2) * 38, maxR = Math.hypot(W, H) * .6;
+        ctx.lineCap = 'round';
+        stars.forEach(function (s) {
+          var r0 = s.r; s.r += s.v * speed * (1 + s.r / 220);
+          if (s.r > maxR) { var n = star(); s.a = n.a; s.r = n.r; s.v = n.v; s.gold = n.gold; return; }
+          var c = Math.cos(s.a), si = Math.sin(s.a), alpha = Math.min(1, s.r / 160) * (.35 + p * .65);
+          ctx.strokeStyle = s.gold ? 'rgba(255,211,77,' + alpha + ')' : 'rgba(255,255,255,' + alpha * .8 + ')';
+          ctx.lineWidth = .6 + s.r / 420;
+          ctx.beginPath(); ctx.moveTo(cx + c * r0, cy + si * r0); ctx.lineTo(cx + c * s.r, cy + si * s.r); ctx.stroke();
+        });
+      }
+      if (!done) requestAnimationFrame(frame);
     })(t0);
+    // tagline decodes from random glyphs into the real words
+    if (tag) setTimeout(function () {
+      var target = tag.getAttribute('data-decode').toUpperCase(), glyphs = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789/<>#*', start = performance.now(), len = 650 * k;
+      (function step(now) {
+        var q = Math.min(1, (now - start) / len), shown = Math.floor(q * target.length), out = '';
+        for (var j = 0; j < target.length; j++) {
+          var ch = target[j];
+          out += j < shown || ch === ' ' ? ch : (j < shown + 6 ? '<span class="g">' + glyphs[Math.floor(Math.random() * glyphs.length)] + '</span>' : '');
+        }
+        tag.innerHTML = out || '&nbsp;';
+        if (q < 1) requestAnimationFrame(step);
+      })(start);
+    }, 1250 * k);
+    setTimeout(function () {
+      doc.classList.add('loaded');
+      setTimeout(function () { done = true; doc.classList.add('gone'); }, 1000);
+    }, total);
   })();
 
   /* ---------- nav goes solid once you scroll ---------- */
