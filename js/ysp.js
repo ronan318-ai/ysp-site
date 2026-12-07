@@ -1,0 +1,204 @@
+/* Youth Sport Promoters — landing page behaviour (2026-11-20 rebuild) */
+(function () {
+  'use strict';
+  var doc = document.documentElement;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ---------- loader: plays once per visit ---------- */
+  var seen = false;
+  try { seen = sessionStorage.getItem('ysp-loaded') === '1'; sessionStorage.setItem('ysp-loaded', '1'); } catch (e) {}
+  if (seen || reduce) { doc.classList.add('no-loader'); requestAnimationFrame(function () { doc.classList.add('loaded'); }); }
+  else { setTimeout(function () { doc.classList.add('loaded'); }, 1700); }
+
+  /* ---------- nav goes solid once you scroll ---------- */
+  var nav = $('.nav');
+  var onScroll = function () { nav.classList.toggle('solid', window.scrollY > 40); };
+  onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+
+  /* ---------- hero background: cycle the three team photos ---------- */
+  var slides = $$('.hero-bg img');
+  if (slides.length > 1 && !reduce) {
+    var cur = 0;
+    setInterval(function () {
+      if (document.hidden) return;
+      slides[cur].classList.remove('on'); cur = (cur + 1) % slides.length; slides[cur].classList.add('on');
+    }, 5000);
+  }
+
+  /* ---------- hero: speed lines along the logo's cut ---------- */
+  var cv = $('.hero-lines');
+  if (cv && cv.getContext) {
+    var ctx = cv.getContext('2d'), W = 0, H = 0, lines = [], mx = 0, my = 0, tx = 0, ty = 0, raf = 0, running = true;
+    var SLOPE = 0.62;
+    var size = function () {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(Math.min(40, W / 36)); lines = [];
+      for (var i = 0; i < n; i++) lines.push({ x: Math.random() * (W + H), y: Math.random() * H, len: 60 + Math.random() * 220, v: 0.25 + Math.random() * 1.1, w: Math.random() < 0.15 ? 2 : 1, a: 0.04 + Math.random() * 0.13, z: 0.3 + Math.random() });
+    };
+    var draw = function () {
+      tx += (mx - tx) * 0.05; ty += (my - ty) * 0.05;
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < lines.length; i++) {
+        var L = lines[i];
+        L.y -= L.v; L.x += L.v * SLOPE;
+        if (L.y + L.len < 0) { L.y = H + Math.random() * 80; L.x = Math.random() * (W + H) - H * SLOPE; }
+        var ox = tx * 18 * L.z, oy = ty * 12 * L.z;
+        ctx.strokeStyle = 'rgba(255,255,255,' + L.a + ')'; ctx.lineWidth = L.w;
+        ctx.beginPath(); ctx.moveTo(L.x + ox, L.y + oy); ctx.lineTo(L.x + ox - L.len * SLOPE, L.y + oy + L.len); ctx.stroke();
+      }
+      if (running) raf = requestAnimationFrame(draw);
+    };
+    size(); window.addEventListener('resize', size);
+    window.addEventListener('pointermove', function (e) { mx = e.clientX / W - 0.5; my = e.clientY / H - 0.5; }, { passive: true });
+    if (reduce) { running = false; draw(); }
+    else {
+      draw();
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
+        var vis = en[0].isIntersecting;
+        if (vis && !running) { running = true; raf = requestAnimationFrame(draw); }
+        if (!vis) { running = false; cancelAnimationFrame(raf); }
+      }).observe(cv);
+    }
+  }
+
+  /* ---------- the 2027 venue reveal ---------- */
+  var venue = $('#venue'), lastFocus = null, tick = 0;
+  var START = new Date('2027-10-09T08:00:00-04:00').getTime();
+  var pad = function (n, w) { n = String(n); while (n.length < w) n = '0' + n; return n; };
+  function countdown() {
+    var ms = Math.max(0, START - Date.now()), s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    $('[data-cd=d]', venue).textContent = d; $('[data-cd=h]', venue).textContent = pad(h, 2);
+    $('[data-cd=m]', venue).textContent = pad(m, 2); $('[data-cd=s]', venue).textContent = pad(s % 60, 2);
+  }
+  function openVenue(e) {
+    if (e) e.preventDefault();
+    lastFocus = document.activeElement;
+    countdown(); clearInterval(tick); tick = setInterval(countdown, 1000);
+    if (venue.showModal) venue.showModal(); else venue.setAttribute('open', '');
+    document.body.classList.add('lock');
+    $('.venue-x', venue).focus();
+    try { history.replaceState(null, '', '#venue'); } catch (err) {}
+  }
+  function closeVenue() {
+    clearInterval(tick);
+    if (venue.open && venue.close) venue.close(); else venue.removeAttribute('open');
+  }
+  venue.addEventListener('close', function () {
+    document.body.classList.remove('lock');
+    try { history.replaceState(null, '', location.pathname); } catch (err) {}
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  });
+  $$('[data-venue]').forEach(function (el) { el.addEventListener('click', openVenue); });
+  $('.venue-x', venue).addEventListener('click', closeVenue);
+  $$('[data-close]', venue).forEach(function (a) { a.addEventListener('click', function () { closeVenue(); }); });
+  if (location.hash === '#venue') openVenue();
+
+  /* ---------- live "days to go" in the hero chip (real number, ticks over at midnight) ---------- */
+  var chipDays = $('[data-chip-days]');
+  if (chipDays) {
+    // calendar months + days until Oct 9, 2027 (e.g. "10 months, 19 days")
+    var now = new Date(), from = new Date(now.getFullYear(), now.getMonth(), now.getDate()), to = new Date(2027, 9, 9);
+    var mo = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+    if (to.getDate() < from.getDate()) mo--;
+    var anchor = new Date(from.getFullYear(), from.getMonth() + mo, from.getDate());
+    var dd = Math.round((to - anchor) / 86400000);
+    var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+    chipDays.textContent = to <= from ? 'now' : mo > 0 ? plural(mo, 'month') + ', ' + plural(dd, 'day') : plural(dd, 'day');
+  }
+
+  /* ---------- 2027 venue announcement: confetti + fireworks, once per visit ---------- */
+  var ann = $('#ann');
+  if (ann) (function () {
+    var cv = $('.ann-confetti', ann), ctx = cv.getContext && cv.getContext('2d'), parts = [], raf = 0, until = 0;
+    var COLORS = ['#ffffff', '#ffd34d', '#e3262f', '#2f6bff', '#ff4fa3', '#25c26e'];
+    function size() { var d = Math.min(window.devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+    function confetti(x, y, n, spread, power) {
+      for (var i = 0; i < n; i++) {
+        var a = (-90 + (Math.random() - .5) * spread) * Math.PI / 180, v = power * (.55 + Math.random() * .6);
+        parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: .32, drag: .985, w: 6 + Math.random() * 6, h: 3 + Math.random() * 5,
+          r: Math.random() * 6.3, vr: (Math.random() - .5) * .35, c: COLORS[(Math.random() * COLORS.length) | 0], life: 260 + Math.random() * 120, kind: 'paper' });
+      }
+    }
+    function firework(x, y) {
+      var c = COLORS[1 + ((Math.random() * (COLORS.length - 1)) | 0)], n = 60;
+      for (var i = 0; i < n; i++) {
+        var a = i / n * Math.PI * 2, v = 4 + Math.random() * 3.5;
+        parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: .06, drag: .965, w: 2.6, h: 2.6, r: 0, vr: 0, c: Math.random() < .25 ? '#fff' : c, life: 70 + Math.random() * 30, kind: 'spark' });
+      }
+    }
+    function tick() {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        p.vx *= p.drag; p.vy = p.vy * p.drag + p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+        if (p.life <= 0 || p.y > innerHeight + 40) { parts.splice(i, 1); continue; }
+        ctx.globalAlpha = p.kind === 'spark' ? Math.min(1, p.life / 40) : Math.min(1, p.life / 60);
+        ctx.fillStyle = p.c;
+        if (p.kind === 'spark') { ctx.beginPath(); ctx.arc(p.x, p.y, p.w, 0, 6.283); ctx.fill(); }
+        else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.scale(1, Math.abs(Math.cos(p.r * 1.7)) + .15); ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); }
+      }
+      ctx.globalAlpha = 1;
+      if (parts.length || Date.now() < until) raf = requestAnimationFrame(tick); else raf = 0;
+    }
+    function celebrate() {
+      if (!ctx || reduce) return;
+      size(); until = Date.now() + 3500;
+      var W = innerWidth, H = innerHeight;
+      confetti(W * .12, H + 10, 90, 50, 22); confetti(W * .88, H + 10, 90, 50, 22);         // two cannons from the bottom corners
+      [[.25, .28, 450], [.75, .22, 800], [.5, .16, 1150], [.18, .2, 1600], [.82, .3, 1900]].forEach(function (f) {
+        setTimeout(function () { if (ann.open) { firework(W * f[0], H * f[1]); if (!raf) raf = requestAnimationFrame(tick); } }, f[2]);
+      });
+      setTimeout(function () { if (ann.open) { confetti(W * .5, H + 10, 120, 70, 24); if (!raf) raf = requestAnimationFrame(tick); } }, 2300);
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+    function openAnn() {
+      if (ann.showModal) ann.showModal(); else ann.setAttribute('open', '');
+      document.body.classList.add('lock'); celebrate();
+    }
+    function closeAnn() { if (ann.open && ann.close) ann.close(); else { ann.removeAttribute('open'); ann.dispatchEvent(new Event('close')); } }
+    ann.addEventListener('close', function () { document.body.classList.remove('lock'); parts = []; until = 0; });
+    ann.addEventListener('click', function (e) { if (e.target === ann) closeAnn(); });
+    $('.ann-x', ann).addEventListener('click', closeAnn);
+    $('.ann-later', ann).addEventListener('click', closeAnn);
+    $$('[data-ann-venue]', ann).forEach(function (el) { el.addEventListener('click', function (e) { e.preventDefault(); closeAnn(); setTimeout(function () { openVenue(); }, 60); }); });
+    window.addEventListener('resize', function () { if (ann.open && ctx) size(); });
+    // once per visit, a moment after the logo intro finishes
+    // every time the site loads (skipped only when a link points straight at the venue or the form)
+    if (location.hash !== '#venue' && location.hash !== '#partner') setTimeout(function () {
+      if (venue && venue.open) return;
+      openAnn();
+    }, seen ? 900 : 2600);
+  })();
+
+  /* ---------- contact form (Google Sheet via Apps Script) ---------- */
+  var FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyOjRZept8BuEO6j7Q1GfHlYvgUao2_G4dx4KT_CVGVmMCD873hcfjsYI-ntRMx8xUK/exec';
+  var form = $('.form'), note = $('.form-note');
+  if (form) form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    var local = /^(file:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href);
+    var btn = $('button[type=submit]', form);
+    note.className = 'form-note';
+    if (local) { note.textContent = 'Preview mode: the form sends once the site is live.'; return; }
+    btn.disabled = true; note.textContent = 'Sending…';
+    var fd = new FormData(form), body = new URLSearchParams();
+    body.set('plan', 'YSP partner form'); body.set('business', 'Youth Sport Promoters site');
+    body.set('name', fd.get('name') || ''); body.set('email', fd.get('email') || '');
+    body.set('message', fd.get('message') || ''); body.set('website', fd.get('company-website') || '');
+    // free Google Sheet + email (same Apps Script as 978growth.com); no-cors means we can't read the reply
+    fetch(FORM_ENDPOINT, { method: 'POST', mode: 'no-cors', body: body })
+      .then(function () {
+        form.reset(); note.classList.add('ok'); note.textContent = 'You\u2019re on our list. The YSP team will reach out soon.';
+      })
+      .catch(function () { note.classList.add('err'); note.textContent = "That didn't send. Check your connection and try again."; })
+      .then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- footer year ---------- */
+  var yr = $('.yr'); if (yr) yr.textContent = new Date().getFullYear();
+})();
