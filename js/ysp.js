@@ -9,8 +9,19 @@
   /* ---------- loader: plays once per visit ---------- */
   var seen = false;
   try { seen = sessionStorage.getItem('ysp-loaded') === '1'; sessionStorage.setItem('ysp-loaded', '1'); } catch (e) {}
-  if (seen || reduce) { doc.classList.add('no-loader'); requestAnimationFrame(function () { doc.classList.add('loaded'); }); }
-  else { setTimeout(function () { doc.classList.add('loaded'); }, 1700); }
+  // plays on every load (Ronan wants to see it); shorter on repeat visits in the same tab session
+  if (reduce) { doc.classList.add('no-loader'); requestAnimationFrame(function () { doc.classList.add('loaded'); }); }
+  else (function () {
+    var dur = seen ? 1100 : 2000, t0 = performance.now(), num = $('[data-ld-num]'), bar = $('.ld-bar i');
+    var ease = function (x) { return 1 - Math.pow(1 - x, 3); };
+    (function frame(now) {
+      var k = Math.min(1, (now - t0) / dur), v = Math.round(ease(k) * 100);
+      if (num) num.textContent = ('00' + v).slice(-3);
+      if (bar) bar.style.setProperty('--p', ease(k));
+      if (k < 1) requestAnimationFrame(frame);
+      else setTimeout(function () { doc.classList.add('loaded'); setTimeout(function () { doc.classList.add('gone'); }, 1100); }, 180);
+    })(t0);
+  })();
 
   /* ---------- nav goes solid once you scroll ---------- */
   var nav = $('.nav');
@@ -23,9 +34,25 @@
     var cur = 0;
     setInterval(function () {
       if (document.hidden) return;
-      slides[cur].classList.remove('on'); cur = (cur + 1) % slides.length; slides[cur].classList.add('on');
+      slides[cur].classList.remove('on'); cur = (cur + 1) % slides.length; slides[cur].classList.add('on'); hud(cur);
     }, 5000);
   }
+  /* slide HUD: 01 / 05 with a filling bar per photo */
+  var hudN = $('[data-slide-n]'), hudBars = $$('.hud-bars i');
+  function hud(i) {
+    if (hudN) hudN.textContent = ('0' + (i + 1)).slice(-2);
+    hudBars.forEach(function (b, k) { b.classList.remove('on'); b.classList.toggle('done', k < i); });
+    if (hudBars[i]) { void hudBars[i].offsetWidth; hudBars[i].classList.add('on'); }
+  }
+  hud(0);
+
+  /* hero: soft light follows the cursor */
+  var hero = $('.hero');
+  if (hero && !reduce) hero.addEventListener('pointermove', function (e) {
+    var r = hero.getBoundingClientRect();
+    hero.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+    hero.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+  }, { passive: true });
 
   /* ---------- hero: speed lines along the logo's cut ---------- */
   var cv = $('.hero-lines');
@@ -172,7 +199,7 @@
     if (location.hash !== '#venue' && location.hash !== '#partner') setTimeout(function () {
       if (venue && venue.open) return;
       openAnn();
-    }, seen ? 900 : 2600);
+    }, seen ? 2000 : 3000);
   })();
 
   /* ---------- contact form (Google Sheet via Apps Script) ---------- */

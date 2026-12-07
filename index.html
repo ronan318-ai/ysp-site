@@ -14,14 +14,27 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/ysp-bg-1.webp?v=3">
-<link rel="stylesheet" href="css/ysp.css?v=38">
+<link rel="preload" as="image" href="assets/ysp-bg-1.webp?v=4">
+<link rel="preload" as="image" href="assets/keyart.webp?v=1">
+<link rel="stylesheet" href="css/ysp.css?v=39">
 </head>
 <body>
 
 <div class="loader" aria-hidden="true">
-  <div class="loader-mark"><span class="logo-mark"></span></div>
-  <div class="loader-word"><span class="logo-word"></span></div>
+  <div class="ld-panel ld-a"></div><div class="ld-panel ld-b"></div>
+  <div class="ld-stage">
+    <img class="ld-art" src="assets/keyart.webp?v=1" alt="">
+    <div class="ld-field"></div>
+    <div class="ld-center">
+      <div class="loader-mark"><span class="logo-mark"></span></div>
+      <div class="loader-word"><span class="logo-word"></span></div>
+    </div>
+    <div class="ld-hud">
+      <span class="ld-tag">Orlando, FL · Oct 9–10, 2027</span>
+      <span class="ld-num"><b data-ld-num>000</b>%</span>
+    </div>
+    <div class="ld-bar"><i></i></div>
+  </div>
 </div>
 
 <a class="skip" href="#main">Skip to content</a>
@@ -38,13 +51,19 @@
 <!-- ============ HERO ============ -->
 <section class="hero">
   <div class="hero-bg" aria-hidden="true">
-    <img class="on" src="assets/ysp-bg-1.webp?v=3" alt="" fetchpriority="high">
-    <img src="assets/ysp-bg-2.webp?v=2" alt="" loading="lazy">
-    <img src="assets/ysp-bg-3.webp?v=2" alt="" loading="lazy" style="object-position:50% 0%">
-    <img src="assets/ysp-bg-4.webp?v=2" alt="" loading="lazy">
-    <img src="assets/ysp-bg-5.webp?v=2" alt="" loading="lazy">
+    <img class="on" src="assets/ysp-bg-1.webp?v=4" alt="" fetchpriority="high">
+    <img src="assets/ysp-bg-2.webp?v=4" alt="" loading="lazy">
+    <img src="assets/ysp-bg-3.webp?v=4" alt="" loading="lazy" style="object-position:50% 0%">
+    <img src="assets/ysp-bg-4.webp?v=4" alt="" loading="lazy">
+    <img src="assets/ysp-bg-5.webp?v=4" alt="" loading="lazy">
   </div>
   <canvas class="hero-lines" aria-hidden="true"></canvas>
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-grain" aria-hidden="true"></div>
+  <div class="hero-hud wrap" aria-hidden="true">
+    <span class="hud-l"><i></i>ESPN Wide World of Sports · Orlando, FL</span>
+    <span class="hud-r"><b data-slide-n>01</b> / 05 <span class="hud-bars"><i></i><i></i><i></i><i></i><i></i></span></span>
+  </div>
   <div class="wrap hero-in">
     <a class="hero-chip" href="#venue" data-venue><i aria-hidden="true"></i><span>Disney 2027<span class="chip-more"> · Invite only · 250 teams</span> · Starts in <b data-chip-days>10 months, 19 days</b></span></a>
     <h1 class="hero-h">
@@ -83,7 +102,7 @@
 
 <!-- ============ 2027 VENUE REVEAL ============ -->
 <dialog class="venue" id="venue" aria-labelledby="venue-h">
-  <img class="venue-bg" src="assets/venue-entrance.webp" alt="The entrance arch at ESPN Wide World of Sports Complex" loading="lazy">
+  <img class="venue-bg" src="assets/venue-entrance.webp?v=2" alt="The entrance arch at ESPN Wide World of Sports Complex" loading="lazy">
   <button class="venue-x" type="button" aria-label="Close">×</button>
   <div class="venue-in">
     <img class="venue-badge" src="assets/gffi-badge.webp" alt="Disney Girls Flag Football Invitational" width="520" height="482">
@@ -110,6 +129,7 @@
 
 <!-- ============ 2027 VENUE ANNOUNCEMENT (pops up once per visit) ============ -->
 <dialog class="ann" id="ann" aria-labelledby="ann-h">
+  <img class="ann-art" src="assets/keyart.webp?v=1" alt="" loading="lazy">
   <canvas class="ann-confetti" aria-hidden="true"></canvas>
   <div class="ann-card">
     <button class="ann-x" type="button" aria-label="Close">×</button>
@@ -126,6 +146,6 @@
 </dialog>
 
 
-<script src="js/ysp.js?v=29"></script>
+<script src="js/ysp.js?v=30"></script>
 </body>
 </html>
