@@ -19,20 +19,20 @@
     var W, H, stars = [], done = false;
     function size() { var d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
     function star() { return { a: Math.random() * Math.PI * 2, r: Math.random() * 40 + 4, v: Math.random() * .6 + .4, gold: Math.random() < .45 }; }
-    if (ctx) { size(); for (var i = 0; i < 220; i++) stars.push(star()); }
+    if (ctx) { size(); for (var i = 0; i < 200; i++) stars.push(star()); }
     (function frame(now) {
-      var el = now - t0, p = Math.min(1, el / total);
+      var el = Math.max(0, now - t0), p = Math.min(1, el / total);
       if (bar) bar.style.setProperty('--p', 1 - Math.pow(1 - p, 2));
       if (ctx) {
         ctx.clearRect(0, 0, W, H);
         var cx = W / 2, cy = H * .46, speed = 2 + Math.pow(p, 2.2) * 38, maxR = Math.hypot(W, H) * .6;
-        ctx.lineCap = 'round';
+        ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
         stars.forEach(function (s) {
           var r0 = s.r; s.r += s.v * speed * (1 + s.r / 220);
           if (s.r > maxR) { var n = star(); s.a = n.a; s.r = n.r; s.v = n.v; s.gold = n.gold; return; }
-          var c = Math.cos(s.a), si = Math.sin(s.a), alpha = Math.min(1, s.r / 160) * (.35 + p * .65);
+          var c = Math.cos(s.a), si = Math.sin(s.a), alpha = Math.max(0, Math.min(1, (s.r - 150) / 220)) * (.55 + p * .45);
           ctx.strokeStyle = s.gold ? 'rgba(255,211,77,' + alpha + ')' : 'rgba(255,255,255,' + alpha * .8 + ')';
-          ctx.lineWidth = .6 + s.r / 420;
+          ctx.lineWidth = 1 + s.r / 260;
           ctx.beginPath(); ctx.moveTo(cx + c * r0, cy + si * r0); ctx.lineTo(cx + c * s.r, cy + si * s.r); ctx.stroke();
         });
       }
