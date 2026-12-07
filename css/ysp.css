@@ -509,3 +509,15 @@ html.ld-flash .ld-flash { animation: ldFlash .5s ease-out forwards; }
 html.loaded .ld-flash { animation: ldFlash .5s ease-out forwards; }
 .ld-panel { transition-duration: .9s; }
 @media (max-width: 520px) { .ld-tag { letter-spacing: .22em; } }
+
+/* ================= LOADER v3 — calmer + ~1s longer (2026-12-07, Ronan: "don't make it so hype") ================= */
+.loader { --k: 1.35; }
+html.ld-quick .loader { --k: .75; }
+.ld-art { animation: ldCalm calc(var(--k) * 1.8s) ease forwards; }
+@keyframes ldCalm { from { opacity: 0; transform: scale(1.08); } to { opacity: .42; transform: scale(1); } }
+.ld-m-r, .ld-m-c, .ld-flash { display: none; }
+html.loaded .ld-flash { animation: none; }
+.ld-slash { width: 8px; box-shadow: 0 0 16px 3px rgba(255,211,77,.45); }
+.ld-tag { opacity: 0; animation: ldTag calc(var(--k) * .9s) ease calc(var(--k) * 1.35s) forwards; }
+@keyframes ldTag { from { opacity: 0; letter-spacing: .5em; } to { opacity: 1; letter-spacing: .34em; } }
+@media (max-width: 520px) { @keyframes ldTag { from { opacity: 0; } to { opacity: 1; } } }

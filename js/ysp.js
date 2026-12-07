@@ -12,45 +12,33 @@
   // cinematic intro on every load (Ronan wants to see it); faster on repeat visits in the same tab session
   if (reduce) { doc.classList.add('no-loader'); requestAnimationFrame(function () { doc.classList.add('loaded'); }); }
   else (function () {
-    var k = seen ? .55 : 1, total = 2500 * k, t0 = performance.now();
+    var k = seen ? .75 : 1.35, total = 2500 * k, t0 = performance.now();
     if (seen) doc.classList.add('ld-quick');
     var bar = $('.ld-bar i'), tag = $('.ld-tag'), cv = $('.ld-warp'), ctx = cv && cv.getContext && cv.getContext('2d');
     // warp streaks: gold + white light rushing at the camera, accelerating toward the end
     var W, H, stars = [], done = false;
     function size() { var d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
     function star() { return { a: Math.random() * Math.PI * 2, r: Math.random() * 40 + 4, v: Math.random() * .6 + .4, gold: Math.random() < .45 }; }
-    if (ctx) { size(); for (var i = 0; i < 200; i++) stars.push(star()); }
+    if (ctx) { size(); for (var i = 0; i < 90; i++) stars.push(star()); }
     (function frame(now) {
       var el = Math.max(0, now - t0), p = Math.min(1, el / total);
       if (bar) bar.style.setProperty('--p', 1 - Math.pow(1 - p, 2));
       if (ctx) {
         ctx.clearRect(0, 0, W, H);
-        var cx = W / 2, cy = H * .46, speed = 2 + Math.pow(p, 2.2) * 38, maxR = Math.hypot(W, H) * .6;
+        var cx = W / 2, cy = H * .46, speed = 1.6 + p * 2.4, maxR = Math.hypot(W, H) * .6;
         ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
         stars.forEach(function (s) {
           var r0 = s.r; s.r += s.v * speed * (1 + s.r / 220);
           if (s.r > maxR) { var n = star(); s.a = n.a; s.r = n.r; s.v = n.v; s.gold = n.gold; return; }
-          var c = Math.cos(s.a), si = Math.sin(s.a), alpha = Math.max(0, Math.min(1, (s.r - 150) / 220)) * (.55 + p * .45);
+          var c = Math.cos(s.a), si = Math.sin(s.a), alpha = Math.max(0, Math.min(1, (s.r - 150) / 260)) * .4;
           ctx.strokeStyle = s.gold ? 'rgba(255,211,77,' + alpha + ')' : 'rgba(255,255,255,' + alpha * .8 + ')';
-          ctx.lineWidth = 1 + s.r / 260;
+          ctx.lineWidth = .8 + s.r / 600;
           ctx.beginPath(); ctx.moveTo(cx + c * r0, cy + si * r0); ctx.lineTo(cx + c * s.r, cy + si * s.r); ctx.stroke();
         });
       }
       if (!done) requestAnimationFrame(frame);
     })(t0);
-    // tagline decodes from random glyphs into the real words
-    if (tag) setTimeout(function () {
-      var target = tag.getAttribute('data-decode').toUpperCase(), glyphs = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789/<>#*', start = performance.now(), len = 650 * k;
-      (function step(now) {
-        var q = Math.min(1, (now - start) / len), shown = Math.floor(q * target.length), out = '';
-        for (var j = 0; j < target.length; j++) {
-          var ch = target[j];
-          out += j < shown || ch === ' ' ? ch : (j < shown + 6 ? '<span class="g">' + glyphs[Math.floor(Math.random() * glyphs.length)] + '</span>' : '');
-        }
-        tag.innerHTML = out || '&nbsp;';
-        if (q < 1) requestAnimationFrame(step);
-      })(start);
-    }, 1250 * k);
+    if (tag) tag.textContent = tag.getAttribute('data-decode');
     setTimeout(function () {
       doc.classList.add('loaded');
       setTimeout(function () { done = true; doc.classList.add('gone'); }, 1000);
@@ -233,7 +221,7 @@
     if (location.hash !== '#venue' && location.hash !== '#partner') setTimeout(function () {
       if (venue && venue.open) return;
       openAnn();
-    }, seen ? 2000 : 3000);
+    }, seen ? 2600 : 4300);
   })();
 
   /* ---------- contact form (Google Sheet via Apps Script) ---------- */
